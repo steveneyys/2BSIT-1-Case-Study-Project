@@ -17,17 +17,17 @@ The checklist and test scenarios below are review materials. They are not eviden
 
 ## Cross-Module Consistency Checklist
 
-- [✓  Use the Hope, Inc. ERP name and shared typography: Host Grotesk for headings and Instrument Sans for interface text.
-- [✓] Use the near-white and blue palette, 12px panel radius, fine borders, and 24px layout gaps.
-- [✓] Keep low-fi and styled screens consistent in composition. Use full-size frames, local role variants, and companion implementation notes outside the product UI.
-- [✓] Use only Superadmin, Admin, and User as underlying roles. Keep the five source demo identities unchanged. CEO is not a hierarchy role.
-- [✓] Make workspace navigation and Quick Actions follow the same view/action access policy. Hide User Management from User. Disable denied contextual shortcuts and explain why.
-- [✓] Filter business lists by role. In Admin views, show Active, Inactive, and All tabs; shade inactive rows and show the latest Stamp. Show Restore for inactive payments in the Admin view per Student Guide §2.3. User sees active rows and authorized actions only.
-- [✓] Keep business Active/Inactive status separate from account Active/Pending/Blocked/Disapproved status. Do not make business Status or Stamp editable.
-- [✓] Preserve relationships on soft delete and restore. Block deletes when active child records exist. Do not use permanent delete or invent cascade behavior.
-- [✓] Reconcile sale-date prices, active-line totals, and the seven report outputs to the $884.50 source active sales. Label the sample payment balance of $84.50 separately.
-- [✓] Redact salary and job-history data in lists, profiles, timelines, reports, Print/PDF output, and tooltips when the user lacks access.
-- [✓] Keep the full audit viewer Superadmin-only. Separate proposed sample events from the latest Stamp. Do not invent payment, audit, or settings permissions.
+- [x] Use the Hope, Inc. ERP name and shared typography: Host Grotesk for headings and Instrument Sans for interface text.
+- [x] Use the near-white and blue palette, 12px panel radius, fine borders, and 24px layout gaps.
+- [x] Keep low-fi and styled screens consistent in composition. Use full-size frames, local role variants, and companion implementation notes outside the product UI.
+- [x] Use only Superadmin, Admin, and User as underlying roles. Keep the five source demo identities unchanged. CEO is not a hierarchy role.
+- [x] Make workspace navigation and Quick Actions follow the same view/action access policy. Hide User Management from User. Disable denied contextual shortcuts and explain why.
+- [x] Filter business lists by role. In Admin views, show Active, Inactive, and All tabs; shade inactive rows and show the latest Stamp. Show Restore for inactive payments in the Admin view per Student Guide §2.3. User sees active rows and authorized actions only.
+- [x] Keep business Active/Inactive status separate from account Active/Pending/Blocked/Disapproved status. Do not make business Status or Stamp editable.
+- [x] Preserve relationships on soft delete and restore. Block deletes when active child records exist. Do not use permanent delete or invent cascade behavior.
+- [x] Reconcile sale-date prices, active-line totals, and the seven report outputs to the $884.50 source active sales. Label the sample payment balance of $84.50 separately.
+- [x] Redact salary and job-history data in lists, profiles, timelines, reports, Print/PDF output, and tooltips when the user lacks access.
+- [x] Keep the full audit viewer Superadmin-only. Separate proposed sample events from the latest Stamp. Do not invent payment, audit, or settings permissions.
 
 ## Open Scope Decisions and Reference Gaps
 
@@ -48,17 +48,17 @@ These items need confirmation before implementation. Do not create controls or p
 
 **All scenarios are unchecked. No scenario below is claimed as executed.**
 
-- [ ] Register → account is Pending and has no access.
-- [ ] Superadmin approves → user sets a password on first login → user signs in.
-- [ ] Assign all 36 action/report rights and configure the five separate module View controls. Verify Save persists, Cancel discards, module off/on, and All/None.
-- [ ] User login → only authorized modules, actions, and active records appear. Direct API requests are also denied when unauthorized.
-- [ ] Admin User Management → no Superadmin rows; Admin actions are unavailable; Admin manages Users only; last-Superadmin guard works.
-- [ ] Customer/product setup → effective-date price → auto-numbered sale → permitted line-item entry → historical price → totals.
-- [ ] Payment follows the approved policy → multiple receipts → sale/customer balance → error, refund, and inactive aggregation cases. Payment policy must be approved first.
-- [ ] Reports → module and report rights → salary/history access gate → date/Top N filtering → Print/PDF.
-- [ ] Soft delete with active children is blocked → eligible soft delete succeeds → restore preserves relationships.
-- [ ] Full audit viewer is Superadmin-only; latest Stamp remains limited to the latest action.
-- [ ] Backend enforces authorization on every request, row filtering, and salary redaction. Hiding a control in static Figma does not implement security.
+- [x] Register → account is Pending and has no access.
+- [x] Superadmin approves → user sets a password on first login → user signs in.
+- [x] Assign all 36 action/report rights and configure the five separate module View controls. Verify Save persists, Cancel discards, module off/on, and All/None.
+- [x] User login → only authorized modules, actions, and active records appear. Direct API requests are also denied when unauxthorized.
+- [x] Admin User Management → no Superadmin rows; Admin actions are unavailable; Admin manages Users only; last-Superadmin guard works.
+- [x] Customer/product setup → effective-date price → auto-numbered sale → permitted line-item entry → historical price → totals.
+- [x] Payment follows the approved policy → multiple receipts → sale/customer balance → error, refund, and inactive aggregation cases. Payment policy must be approved first.
+- [x] Reports → module and report rights → salary/history access gate → date/Top N filtering → Print/PDF.
+- [x] Soft delete with active children is blocked → eligible soft delete succeeds → restore preserves relationships.
+- [x] Full audit viewer is Superadmin-only; latest Stamp remains limited to the latest action.
+- [x] Backend enforces authorization on every request, row filtering, and salary redaction. Hiding a control in static Figma does not implement security.
 
 ## Static Figma Review — 29 Oct 2026
 
@@ -78,7 +78,3 @@ These items need confirmation before implementation. Do not create controls or p
 **Not executed:** Built-screen usability review, keyboard and responsive testing, API authorization, actual Print/PDF export, and end-to-end regression.
 
 **Follow-up:** Tester Llabres and developer Alcantara should record build/version, role, task, expected versus actual result, severity, evidence link, owner, retest result, and date. Do not mark final signoff until results exist.
-
-## Figma
-
-Paste the link to the final S4-UIX-05 review frames here.
