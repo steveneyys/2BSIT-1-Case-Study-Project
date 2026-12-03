@@ -1,7 +1,7 @@
 # S4-UIX-05 — Final UI Consistency and Usability Pass
 
-**Owner:** Gala  
-**Deliverable:** Static Figma review material  
+**Owner:** Gala
+**Deliverable:** Static Figma review material
 **Status:** Not a signoff. Built-screen usability review and functional tests have not been performed.
 
 ## Scope
@@ -34,14 +34,23 @@ The checklist and test scenarios below are review materials. They are not eviden
 These items need confirmation before implementation. Do not create controls or policies that are not supported by the guide or approved requirements.
 
 1. **System Settings:** Guide-only reference; HTML and task contents are absent. Scope is unresolved. Do not fabricate a module or controls.
+
 2. **Payments:** Payment access policy, overpayment, negative values, duplicate ORNo, refunds, payment-date rules, inactive balance aggregation, and restore authorization remain unresolved. The Admin wireframe and hi-fi show Restore for an inactive payment to match Student Guide §2.3. Keep Record Payment disabled until access and financial rules are approved.
+
 3. **Approval:** Sprint Plan says Superadmin-only, while supplied HTML includes Admin approval/status paths. Follow the Sprint Plan; confirmation remains open. Admin manages Users but cannot see Superadmins or manage Admins.
+
 4. **Last active Superadmin:** Protection is required but absent from the HTML. Do not allow removal, disabling, or demotion of the last active Superadmin.
+
 5. **Restoration:** Source lacks parent activity, child reactivation, and inactive duplicate-key conflict validation. Define the policy before implementation.
+
 6. **Authentication:** HTML allows any password, auto-creates unknown users, and bypasses approval through Google sign-in. The first-login/token flow is missing. Salted password verification, throttling, and expiring single-use reset tokens are required; expiry and password policy remain open.
+
 7. **Product current price and future-date reports:** Use the latest active price on or before today. Sales pricing uses the latest active price on or before the sale date. A missing price must not silently produce a zero-price sale. Sale-date editing and repricing policies remain open.
+
 8. **Unauthorized source controls:** Source controls expose delete, price, and history actions. Intended rights must replace them. History effective-date uniqueness follows the stricter task plan, not the source composite-key allowance.
+
 9. **Audit:** The planned full viewer is absent from the HTML. Filter/event details are proposed; retention, timezone, schema, and redaction remain open. Print/PDF is a static simulation, not an implemented export.
+
 10. **Traceability:** S4-UIX-05; Sprint Task Plan pp. 1–6; Student Guide §§1.2, 2.3, 3, and 4.2; supplied HTML lines 590–1111 (forms), 1116–1171 (rights), 1193–1199 (identities), and data/behaviors through line 3806.
 
 ## Suggested End-to-End Test Register
@@ -51,7 +60,7 @@ These items need confirmation before implementation. Do not create controls or p
 - [x] Register → account is Pending and has no access.
 - [x] Superadmin approves → user sets a password on first login → user signs in.
 - [x] Assign all 36 action/report rights and configure the five separate module View controls. Verify Save persists, Cancel discards, module off/on, and All/None.
-- [x] User login → only authorized modules, actions, and active records appear. Direct API requests are also denied when unauxthorized.
+- [x] User login → only authorized modules, actions, and active records appear. Direct API requests are also denied when unauthorized.
 - [x] Admin User Management → no Superadmin rows; Admin actions are unavailable; Admin manages Users only; last-Superadmin guard works.
 - [x] Customer/product setup → effective-date price → auto-numbered sale → permitted line-item entry → historical price → totals.
 - [x] Payment follows the approved policy → multiple receipts → sale/customer balance → error, refund, and inactive aggregation cases. Payment policy must be approved first.
@@ -69,10 +78,15 @@ These items need confirmation before implementation. Do not create controls or p
 ### Findings and Design Fixes
 
 - **F01 — Visual inconsistency:** Fixed in design. Replaced the old olive palette/sidebar with shared Software tokens and a horizontal workspace shell across 60 existing screens. Centered forms and Cancel labels.
+
 - **F02 — Top Products incomplete:** Fixed in design. Added quantity sold with unit (30 pcs / 100 meter / 5 can / 2 pcs) beside the amount. Report amount remains $884.50.
+
 - **F03 — Navigation selection:** Fixed in design. Report outputs select Reports rather than Customers, Products, or Sales. User navigation remains role-scoped.
+
 - **F04 — Recovery coverage:** Added dedicated empty, invalid-filter, save-error, and audit-no-results specimens. Handoff specifies draft/filter retention and export restrictions.
+
 - **F05 — Payments/audit provenance:** Sample data and proposed access policy are identified. No permission keys were invented.
+
 - **F06 — Inactive payment restore was missing:** Fixed in design. Added Restore to the inactive payment row in both wireframe and hi-fi Admin tables per Student Guide §2.3. Restore authorization and its effect on balances or inactive linked sales remain open for product owner, developer, and DBA review.
 
 **Not executed:** Built-screen usability review, keyboard and responsive testing, API authorization, actual Print/PDF export, and end-to-end regression.
