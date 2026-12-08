@@ -16,7 +16,8 @@
     "migrate": "node scripts/migrate.js",
     "db:ping": "node scripts/ping.js",
     "db:backup": "bash scripts/backup.sh",
-    "db:restore": "bash scripts/restore.sh"
+    "db:restore": "bash scripts/restore.sh",
+    "db:rebuild-check": "bash scripts/rebuild-check.sh"
   },
   "dependencies": {
     "dotenv": "^16.6.1",
