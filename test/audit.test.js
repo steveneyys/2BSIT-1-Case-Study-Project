@@ -208,3 +208,12 @@ test('menu: the Audit Viewer entry exists for a Superadmin only, and is not a ta
   assert.deepStrictEqual(buildMenu(user(5, 'user'), mods, ['CUST']).superadmin, []);
   assert.deepStrictEqual(buildMenu(user(1, 'superadmin'), mods, []).admin.map((x) => x.key), ['users']);
 });
+
+test('listEvents joins app_user on its real column names (role_code, not role)', async () => {
+  const db = recorder([]);
+  await repo.listEvents(db, { from: null, to: null, actor: null, module: null, action: null, ref: null, page: 1, pageSize: 25 });
+  assert.match(db.calls[0].sql, /u\.role_code AS role/);
+  assert.ok(!/\bu\.role\b(?!_)/.test(db.calls[0].sql), 'app_user has no column named role');
+  const schema = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'db', 'migrations', '002_users_rights.sql'), 'utf8');
+  for (const col of ['first_name', 'last_name', 'email', 'role_code']) assert.match(schema, new RegExp(`\\b${col}\\b`));
+});

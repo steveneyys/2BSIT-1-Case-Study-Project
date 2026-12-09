@@ -17,7 +17,7 @@ async function listEvents(db, f) {
   const { rows } = await db.query(
     `SELECT a.audit_id, to_char(a.action_at AT TIME ZONE 'Asia/Manila', 'YYYY-MM-DD HH24:MI:SS') AS at,
             a.table_name, a.action, a.record_key, a.action_by, a.old_values, a.new_values,
-            u.first_name, u.last_name, u.role,
+            u.first_name, u.last_name, u.role_code AS role,
             count(*) OVER () AS total
        FROM audit_log a
        LEFT JOIN app_user u ON lower(u.email) = lower(a.action_by)
