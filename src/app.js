@@ -34,7 +34,7 @@ function createApp({ config, db, googleVerifier }) {
   // Google's sign-in button (accounts.google.com/gsi) needs these extra allowances; everything else keeps helmet's defaults.
   const GSI = 'https://accounts.google.com/gsi/';
   const defaults = helmet.contentSecurityPolicy.getDefaultDirectives();
-  app.use(
+    app.use(
     helmet({
       contentSecurityPolicy: {
         directives: {
@@ -43,9 +43,11 @@ function createApp({ config, db, googleVerifier }) {
           'frame-src': ["'self'", GSI],
           'connect-src': ["'self'", GSI],
           'style-src': [...defaults['style-src'], GSI],
+          // Only upgrade to https when the site really is served over https.
+          'upgrade-insecure-requests': config.isProduction ? [] : null,
         },
       },
-      // The Google button opens a popup that must be able to talk back to this page.
+      hsts: config.isProduction,
       crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
     })
   );
