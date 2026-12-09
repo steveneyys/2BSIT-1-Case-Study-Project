@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Page not found - Hope, Inc. ERP</title>
+  <link rel="stylesheet" href="/css/theme.css" />
+  <link rel="stylesheet" href="/css/auth.css" />
+  <style>
+    .nf { text-align: center; max-width: 480px; }
+    .nf .code { font-size: clamp(5rem, 18vw, 8rem); font-weight: 700; letter-spacing: -.06em; line-height: 1; color: var(--primary); margin: 0 0 .5rem; }
+    .nf h1 { font-size: 1.7rem; letter-spacing: -.02em; line-height: 1.2; margin: 0 0 .75rem; }
+    .nf .sub { color: var(--muted); line-height: 1.6; margin: 0 0 .5rem; }
+    .nf .path { display: inline-block; max-width: 100%; margin: .25rem 0 1.5rem; padding: .25rem .6rem; border: 1px solid var(--border, #d9dde5); border-radius: 6px; font: .85rem ui-monospace, Menlo, Consolas, monospace; color: var(--muted); overflow-wrap: anywhere; }
+    .nf .path[hidden] { display: none; }
+    .nf .actions { display: flex; gap: .75rem; justify-content: center; flex-wrap: wrap; }
+  </style>
+</head>
+<body class="auth">
+  <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+  <header class="auth-top">
+    <a class="brand" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>hope.</a>
+    <nav aria-label="Account">
+      <a class="strong" href="/login.html">Sign in</a>
+      <a class="btn" href="/register.html">Register &#8599;</a>
+    </nav>
+  </header>
+  <main class="auth-main">
+    <div class="nf">
+      <p class="code" aria-hidden="true">404</p>
+      <h1>We can&rsquo;t find that page.</h1>
+      <p class="sub">The address may be mistyped, or the page may have moved or been removed.</p>
+      <code class="path" id="path" hidden></code>
+      <div class="actions">
+        <a class="btn primary" href="/home.html">Go to dashboard &#8599;</a>
+        <a class="btn" href="/">Back to home</a>
+        <button class="btn" type="button" id="back">Go back</button>
+      </div>
+    </div>
+  </main>
+  <script>
+    // Show the address that was not found (as text only) and offer Go back when there is somewhere to go.
+    (function () {
+      var p = document.getElementById('path');
+      p.textContent = window.location.pathname;
+      p.hidden = false;
+      var b = document.getElementById('back');
+      if (window.history.length > 1) b.addEventListener('click', function () { window.history.back(); });
+      else b.hidden = true;
+    })();
+  </script>
+</body>
+</html>
