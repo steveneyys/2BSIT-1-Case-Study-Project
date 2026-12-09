@@ -12,6 +12,10 @@
 .tabs span.soon { color: var(--muted); cursor: default; }
 
 main.page { padding: 2rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 1200px; }
+/* Wide tables (Sales, Employees): use the whole window, and keep the row actions on one line. */
+main.page.wide { max-width: none; }
+.sales .actions, .employees .actions { flex-wrap: nowrap; }
+.sales th, .sales td, .employees th, .employees td { padding-left: .6rem; padding-right: .6rem; }
 main.page h1 { font-size: 1.2rem; letter-spacing: -.01em; }
 main.page .lead { margin: .9rem 0 1.5rem; font-size: .9rem; }
 
