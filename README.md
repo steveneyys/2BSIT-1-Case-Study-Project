@@ -1,21 +1,42 @@
-# Delete flow: Job History fit, price soft delete, "find what blocks the delete"
+# Hope, Inc. ERP
 
-Suggested PR title: `FIX: soft-delete prices, blocker links on blocked deletes, Job History table fit`
+**Section:** 2BSIT-1
+**Subject:** Information Management
 
-## What changed
-1. **Job History table** now uses the wide page layout (`main.page.wide`, no-wrap actions), so the Actions column is no longer cut off. Payments uses it too.
-2. **Prices are soft deleted** (they already were `UPDATE ... is_deleted`, but deleted prices were never visible). Admins now see them as *Inactive* in the price history and can **Restore** them (`POST /api/products/:code/prices/:effdate/restore`, Admin only). The delete confirmation says so. No `DELETE FROM` exists anywhere.
-3. **Blocked deletes list what is in the way.** When a soft delete is refused (customer, product, department, job, employee, sale), the dialog lists the blocking records as links (keys only, max 10 + "and N more"). Each link opens the page where it can be soft deleted:
-   - prices -> `products.html?prices=CODE` (opens that product's price dialog)
-   - sale lines -> `sale.html?transno=...`; sales -> `sales.html?search=...`; job history -> `job-history.html?empno=...`; payments -> `payments.html?search=...`
-   Nothing is deleted automatically.
-4. **Payments can be soft deleted** (Delete button, needs Edit Sale like recording one) and restored (Admin only). Without this, a sale with payments could never be deleted. Restoring under a deleted sale gives a clear message (migration 022 guard).
+## Project Description
 
-## Checks
-- `node --test "test/*.test.js"`: 427 tests, all pass (new: blockers, payments delete/restore, price restore, rights matrix entries).
-- Real PostgreSQL 16 with migrations 001-022: blocked product/sale deletes return links; price delete -> shows Inactive -> restore works; payment delete/restore works; `pricehist` row count unchanged (no hard delete). Browser check: Job History has no horizontal overflow at 1440px, blocker links render, `?prices=AK0001` opens the dialog.
+Hope, Inc. ERP is a web-based enterprise resource planning system built as the case study project for Information Management. It replaces the paper and spreadsheet records of a small trading company with one shared system for its sales, customers, products and human resources data. Staff sign in with an email and password or with Google, and every screen and every action is limited by the rights an administrator gives to that person's role.
 
-## Notes
-- Files are laid out as in the repo; copy over, then `npm install && npm test`. New files: `public/js/blockers.js`, `src/repositories/blockerRepo.js`, `src/services/blockers.js`, `test/blockers.test.js`.
-- Based on `main` at 429becd. `public/css/app.css` may conflict with your "Fixed tables" commit: keep both, and make sure the line `.sales .actions, .employees .actions, .history .actions, .payments .actions { flex-wrap: nowrap; }` remains.
-- Open decision: payments follow the Edit Sale right until a dedicated payment right exists.
+The system covers the day-to-day work of the company. Users can record sales with their line items, take payments, and see the balance of each sale and each customer. They can maintain the customer and product lists together with each product's price history, and manage departments, jobs, employees and each employee's job history. A reports section produces the product master, employee, job history, top customer, top product and top sales reports. Nothing is ever hard deleted: records are marked Inactive, blocked deletes show which linked records must be handled first, and an Admin can restore a record. An audit viewer shows who changed what and when.
+
+The application is built with Node.js 20 and Express 4 on a PostgreSQL database hosted on Supabase, with a plain HTML, CSS and JavaScript front end. Database triggers protect the data (they block deleting a record that still has active children and record the user behind each change), and an automated test suite covers the services, the rights matrix and the database layer. The work was planned and delivered in sprints by a five-role Scrum team, with one branch per role and one pull request per task.
+
+## Team Members
+
+| Member | Role |
+|---|---|
+| Steven Ace Alcantara | Developer, Scrum Master |
+| Lem Llabres | Tester |
+| Matthew Ben Anthony Besa | Database Administrator |
+| Dan Gala | UI/UX Designer |
+
+## Tech Stack
+
+- Node.js 20, Express 4
+- PostgreSQL (Supabase)
+- HTML, CSS and JavaScript (no framework)
+- `node:test` for automated tests
+
+## Getting Started
+
+1. Install dependencies: `npm install`
+2. Copy `.env.example` to `.env` and fill in the database URL and session secret.
+3. Apply the database migrations: `npm run migrate`
+4. Start the server: `npm start` (or `npm run dev` to restart on changes)
+5. Run the tests: `npm test`
+
+## Repository Rules
+
+- One branch per role; a pull request to `main` for each task.
+- Pull request titles use the format `TASK-ID: short description`.
+- No new branches and no force pushes.
