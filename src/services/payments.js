@@ -56,7 +56,7 @@ function createPayments({ db, repo, perms, today = manilaToday }) {
         page: n.page,
         pageSize: n.pageSize,
         pages: Math.max(1, Math.ceil(total / n.pageSize)),
-        can: { record: await perms.can(user, RECORD_RIGHT), seeDeleted: admin },
+        can: { record: await perms.can(user, RECORD_RIGHT), delete: await perms.can(user, RECORD_RIGHT), restore: admin, seeDeleted: admin },
       },
     };
   }
@@ -108,7 +108,38 @@ function createPayments({ db, repo, perms, today = manilaToday }) {
     }
   }
 
-  return { list, options, create };
+  const OR_RE = /^OR\d{6}$/;
+  const NOT_FOUND = { status: 404, body: { error: 'Payment not found.' } };
+
+  // Soft delete: needs the same right as recording a payment. The row stays and an Admin can restore it.
+  async function remove(actor, orno) {
+    if (!OR_RE.test(String(orno))) return NOT_FOUND;
+    return db.txAs(auditName(actor), async (client) => {
+      const row = await repo.findPayment(client, orno);
+      if (!row || row.is_deleted) return NOT_FOUND;
+      return (await repo.softDeletePayment(client, orno)) ? { status: 200, body: { payment: { orno } } } : NOT_FOUND;
+    });
+  }
+
+  async function restore(actor, orno) {
+    if (!isAdminRole(actor)) return { status: 403, body: { error: 'Only an Admin can restore a payment.' } };
+    if (!OR_RE.test(String(orno))) return NOT_FOUND;
+    try {
+      return await db.txAs(auditName(actor), async (client) => {
+        const row = await repo.findPayment(client, orno);
+        if (!row || !row.is_deleted) return NOT_FOUND;
+        return (await repo.restorePayment(client, orno)) ? { status: 200, body: { payment: { orno } } } : NOT_FOUND;
+      });
+    } catch (err) {
+      // Migration 022: the sale of this payment is deleted.
+      if (/Cannot add or restore payment/i.test(String(err.message))) {
+        return { status: 409, body: { error: 'The sale of this payment is deleted. Restore the sale first, then restore the payment.' } };
+      }
+      throw err;
+    }
+  }
+
+  return { list, options, create, remove, restore };
 }
 
 module.exports = { createPayments, normalizeQuery, VIEW_RIGHTS, RECORD_RIGHT, toItem, balanceOf };

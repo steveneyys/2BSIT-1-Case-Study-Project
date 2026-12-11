@@ -17,10 +17,11 @@ function createPrices({ db, productRepo, repo, perms }) {
   async function list(user, code) {
     const product = await liveProduct(db, code);
     if (!product) return NO_PRODUCT;
-    const rows = await repo.listPrices(db, code);
-    // Rows are newest first: the first one whose date has arrived is the price in force today.
-    const currentIdx = rows.findIndex((r) => r.in_effect);
     const admin = isAdminRole(user);
+    // Admins also see deleted prices (shaded, with Restore); nobody else does.
+    const rows = await repo.listPrices(db, code, admin);
+    // Rows are newest first: the first live one whose date has arrived is the price in force today.
+    const currentIdx = rows.findIndex((r) => r.in_effect && !r.is_deleted);
     const [add, edit, del] = await Promise.all(['PRICE_ADD', 'PRICE_EDIT', 'PRICE_DELETE'].map((r) => perms.can(user, r)));
     return {
       status: 200,
@@ -28,10 +29,10 @@ function createPrices({ db, productRepo, repo, perms }) {
         product: { code: product.prodcode, description: String(product.description ?? '').trim(), unit: product.unit },
         prices: rows.map((r, i) => ({
           ...toItem(r),
-          state: i === currentIdx ? 'current' : r.in_effect ? 'past' : 'scheduled',
+          state: r.is_deleted ? 'deleted' : i === currentIdx ? 'current' : r.in_effect ? 'past' : 'scheduled',
           ...(admin ? { stamp: r.stamp || null } : {}),
         })),
-        can: { add, edit, delete: del },
+        can: { add, edit, delete: del, restore: admin },
       },
     };
   }
@@ -74,7 +75,18 @@ function createPrices({ db, productRepo, repo, perms }) {
     return row ? { status: 200, body: { price: toItem(row) } } : NO_PRICE;
   }
 
-  return { list, create, update, remove };
+  // Admin only (the route checks the role). The product must be live: a price cannot come back under a deleted product.
+  async function restore(actor, code, effdate) {
+    const date = parseDate(effdate);
+    if (!CODE_RE.test(String(code)) || !date) return NO_PRICE;
+    return db.txAs(auditName(actor), async (client) => {
+      if (!(await liveProduct(client, code))) return { status: 409, body: { error: 'This product is deleted. Restore the product first.' } };
+      const row = await repo.restorePrice(client, code, date);
+      return row ? { status: 200, body: { price: toItem(row) } } : NO_PRICE;
+    });
+  }
+
+  return { list, create, update, remove, restore };
 }
 
 module.exports = { createPrices };

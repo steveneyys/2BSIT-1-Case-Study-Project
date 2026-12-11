@@ -1,6 +1,7 @@
 'use strict';
 
 const { validateProduct, UNITS, CODE_RE } = require('../validators/product');
+const blockers = require('./blockers');
 const { auditName } = require('./rights');
 const { isAdminRole } = require('./permissions');
 const STATUSES = ['active', 'deleted', 'all'];
@@ -32,13 +33,13 @@ const toItem = (r) => ({
 // Admins and superadmins also see the Status and the Stamp; everyone else gets neither.
 const toAdminItem = (r) => ({ ...toItem(r), deleted: Boolean(r.is_deleted), status: r.is_deleted ? 'Inactive' : 'Active', stamp: r.stamp || null });
 
-const blockedBy = (name, { prices, lines }) => {
+const blockedBy = (name, { prices, lines }, list = []) => {
   const parts = [];
   if (prices) parts.push(`${prices} price${prices === 1 ? '' : 's'}`);
   if (lines) parts.push(`${lines} sale line${lines === 1 ? '' : 's'}`);
   return {
     status: 409,
-    body: { error: `${name} still has ${parts.length ? parts.join(' and ') : 'active prices or sales'}, so it cannot be deleted. Remove them first.` },
+    body: { error: `${name} still has ${parts.length ? parts.join(' and ') : 'active prices or sales'}, so it cannot be deleted. Remove them first.`, blockers: list },
   };
 };
 
@@ -123,7 +124,7 @@ function createProducts({ db, repo, perms }) {
         if (!row) return NOT_FOUND;
         // Friendly check first; the database trigger is the final guard if a price or sale appears in between.
         const kids = await repo.countActiveChildren(client, code);
-        if (kids.prices || kids.lines) return blockedBy(toBasic(row).description, kids);
+        if (kids.prices || kids.lines) return blockedBy(toBasic(row).description, kids, await blockers.forProduct(client, code, kids));
         const done = await repo.softDeleteProduct(client, code);
         return done ? { status: 200, body: { product: toBasic(done) } } : NOT_FOUND;
       });

@@ -34,7 +34,7 @@ test('countActiveChildren: counts only ACTIVE lines and payments of that sale', 
 
 // ---- service ----
 let auditSeen = null;
-const fakeDb = () => ({ txAs: async (name, fn) => { auditSeen = name; return fn({}); } });
+const fakeDb = () => ({ txAs: async (name, fn) => { auditSeen = name; return fn({ query: async () => ({ rows: [] }) }); } });
 const ROW = { transno: 'TR000001', salesdate: '2026-10-01', custno: 'C0001', custname: 'Globus', empno: '00005', lastname: 'Smith', firstname: 'John', is_deleted: false, stamp: 'DELETE u1' };
 function svc(over = {}) {
   const st = { deleted: 0, restored: 0 };

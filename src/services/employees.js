@@ -1,6 +1,7 @@
 'use strict';
 
 const { validateEmployee, EMPNO_RE } = require('../validators/employee');
+const blockers = require('./blockers');
 const { auditName } = require('./rights');
 const { isAdminRole } = require('./permissions');
 const { pickCurrent } = require('./jobHistory');
@@ -122,11 +123,11 @@ function createEmployees({ db, repo, perms, historyRepo = null, today = manilaTo
   }
 
   const fullName = (r) => `${clean(r.firstname)} ${clean(r.lastname)}`.trim() || r.empno;
-  const blocked = (name, c) => {
+  const blocked = (name, c, list = []) => {
     const parts = [];
     if (c && c.history) parts.push(`${c.history} job history record${c.history === 1 ? '' : 's'}`);
     if (c && c.sales) parts.push(`${c.sales} sales record${c.sales === 1 ? '' : 's'}`);
-    return { status: 409, body: { error: `${name} still has ${parts.length ? parts.join(' and ') : 'active job history or sales records'}, so the employee cannot be deleted.` } };
+    return { status: 409, body: { error: `${name} still has ${parts.length ? parts.join(' and ') : 'active job history or sales records'}, so the employee cannot be deleted.`, blockers: list } };
   };
 
   async function remove(actor, empno) {
@@ -137,7 +138,7 @@ function createEmployees({ db, repo, perms, historyRepo = null, today = manilaTo
         if (!row) return NOT_FOUND;
         // Friendly check first; the database trigger is the final guard if a record appears in between.
         const c = await repo.countActiveChildren(client, empno);
-        if (c.history + c.sales > 0) return blocked(fullName(row), c);
+        if (c.history + c.sales > 0) return blocked(fullName(row), c, await blockers.forEmployee(client, empno, c));
         const done = await repo.softDeleteEmployee(client, empno);
         return done ? { status: 200, body: { employee: toItem(done) } } : NOT_FOUND;
       });

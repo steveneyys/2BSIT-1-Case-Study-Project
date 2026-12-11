@@ -181,6 +181,7 @@ function askDelete(customer, trigger) {
   document.getElementById('confirm-text').textContent =
     `${customer.name} (${customer.code}) will be marked Inactive. An Admin can restore it later.`;
   document.getElementById('confirm-error').textContent = '';
+  renderBlockers(document.getElementById('confirm-blockers'), null);
   confirmDialog.showModal();
   document.getElementById('confirm-cancel').focus(); // the safe choice has the focus
 }
@@ -204,6 +205,7 @@ document.getElementById('confirm-form').addEventListener('submit', async (e) => 
       load();
     } else {
       document.getElementById('confirm-error').textContent = json.error || 'Could not delete this customer.';
+      renderBlockers(document.getElementById('confirm-blockers'), json.blockers);
     }
   } catch {
     document.getElementById('confirm-error').textContent = 'Could not reach the server. Please try again.';

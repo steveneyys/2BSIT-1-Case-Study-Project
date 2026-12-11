@@ -184,7 +184,7 @@ test('SQL: codes run out cleanly after C9999; edits skip deleted rows and never 
 
 function writer(existing) {
   const log = { users: [], inserted: null, updated: null };
-  const db = { txAs: async (name, fn) => { log.users.push(name); return fn({}); } };
+  const db = { txAs: async (name, fn) => { log.users.push(name); return fn({ query: async () => ({ rows: [] }) }); } };
   const r = {
     findCustomer: async (_d, code) => (existing && existing.custno === code ? existing : null),
     insertCustomer: async (_c, v) => { log.inserted = v; return { custno: 'C0026', custname: v.name, address: v.address, payterm: v.payterm }; },
@@ -296,7 +296,7 @@ test('SQL: delete and restore are UPDATEs of is_deleted only (never DELETE), and
 
 function deleter({ sales = 0, found = true, trigger = false } = {}) {
   const log = { users: [], deleted: [], restored: [] };
-  const db = { txAs: async (name, fn) => { log.users.push(name); return fn({}); } };
+  const db = { txAs: async (name, fn) => { log.users.push(name); return fn({ query: async () => ({ rows: [] }) }); } };
   const r = {
     findCustomer: async () => (found ? { custno: 'C0001', custname: 'Globus', address: null, payterm: 'COD' } : null),
     countActiveSales: async () => sales,

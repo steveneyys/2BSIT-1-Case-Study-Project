@@ -99,6 +99,23 @@ async function insertPayment(client, v) {
   return rows[0];
 }
 
+async function findPayment(client, orno) {
+  const { rows } = await client.query('SELECT orno, is_deleted FROM payment WHERE orno = $1', [orno]);
+  return rows[0] || null;
+}
+
+// Soft delete only: the row stays, flagged. The audit trigger records who did it.
+async function softDeletePayment(client, orno) {
+  const { rowCount } = await client.query('UPDATE payment SET is_deleted = true WHERE orno = $1 AND NOT is_deleted', [orno]);
+  return rowCount > 0;
+}
+
+async function restorePayment(client, orno) {
+  const { rowCount } = await client.query('UPDATE payment SET is_deleted = false WHERE orno = $1 AND is_deleted', [orno]);
+  return rowCount > 0;
+}
+
 module.exports = {
+  findPayment, softDeletePayment, restorePayment,
   listPayments, countPayments, findSaleBalance, listPayableSales, findAnyPayment, suggestOrNo, lockSalePayments, insertPayment, escapeLike, SORTS,
 };

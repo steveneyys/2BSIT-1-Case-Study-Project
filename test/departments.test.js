@@ -16,7 +16,7 @@ const admin = () => user(1, 'admin');
 const perms = (rights) => createPermissions({ db: {}, repo: { listUserRights: async () => rights } });
 const recorder = (rows = []) => { const calls = []; return { calls, query: async (sql, params) => { calls.push({ sql, params }); return { rows }; } }; };
 let auditSeen;
-const fakeDb = () => ({ txAs: async (name, fn) => { auditSeen = name; return fn({}); } });
+const fakeDb = () => ({ txAs: async (name, fn) => { auditSeen = name; return fn({ query: async () => ({ rows: [] }) }); } });
 
 // ---- validation ----
 test('validateDepartment: code 2-3 letters or digits, uppercased; name required, 20 max', () => {

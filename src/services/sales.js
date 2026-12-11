@@ -2,6 +2,7 @@
 
 const { validateSale, TRANS_RE } = require('../validators/sale');
 const { manilaToday } = require('../validators/employee');
+const blockers = require('./blockers');
 const { auditName } = require('./rights');
 const { isAdminRole } = require('./permissions');
 
@@ -139,12 +140,12 @@ function createSales({ db, repo, perms, today = manilaToday }) {
   }
 
   // Why a delete is refused: the sale still has active lines or payments. Nothing is deleted automatically (no cascade).
-  const blocked = (transno, c) => {
+  const blocked = (transno, c, list = []) => {
     const parts = [];
     if (c.lines) parts.push(`${c.lines} active line item${c.lines === 1 ? '' : 's'}`);
     if (c.payments) parts.push(`${c.payments} active payment${c.payments === 1 ? '' : 's'}`);
     const what = parts.length ? parts.join(' and ') : 'active line items or payments';
-    return { status: 409, body: { blocked: true, error: `Cannot delete ${transno}: active details or payments exist. This transaction has ${what}. Resolve the linked records before deleting. Nothing is deleted automatically.` } };
+    return { status: 409, body: { blocked: true, error: `Cannot delete ${transno}: active details or payments exist. This transaction has ${what}. Resolve the linked records before deleting. Nothing is deleted automatically.`, blockers: list } };
   };
 
   async function remove(actor, transno) {
@@ -155,7 +156,7 @@ function createSales({ db, repo, perms, today = manilaToday }) {
         if (!row || row.is_deleted) return NOT_FOUND;
         // Friendly check first; the database trigger is the final guard if a record appears in between.
         const c = await repo.countActiveChildren(client, transno);
-        if (c.lines + c.payments > 0) return blocked(transno, c);
+        if (c.lines + c.payments > 0) return blocked(transno, c, await blockers.forSale(client, transno, c));
         const done = await repo.softDeleteSale(client, transno);
         // Only the number comes back: someone who may delete sales is not thereby allowed to read their details.
         return done ? { status: 200, body: { sale: { transno } } } : NOT_FOUND;

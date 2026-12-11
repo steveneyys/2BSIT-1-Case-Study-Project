@@ -163,7 +163,7 @@ test('validateEmployee: date rules', () => {
   assert.strictEqual(parseDate('2023-02-29'), null);
 });
 
-const fakeDb = (seen = {}) => ({ txAs: async (name, fn) => { seen.name = name; return fn({}); } });
+const fakeDb = (seen = {}) => ({ txAs: async (name, fn) => { seen.name = name; return fn({ query: async () => ({ rows: [] }) }); } });
 const svcWith = (repoOver, seen) => createEmployees({ db: fakeDb(seen), repo: repoOver, perms: perms([]) });
 
 test('create: 201 with the actor as audit name; taken, deleted and racing numbers give 409; bad input gives 400 and writes nothing', async () => {
