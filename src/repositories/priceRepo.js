@@ -7,10 +7,11 @@
 const COLS = `to_char(effdate, 'YYYY-MM-DD') AS effdate, unitprice`;
 
 // Newest first. in_effect = the date has arrived (a later date is only "scheduled").
-async function listPrices(db, prodcode) {
+// withDeleted (Admin only) also returns the soft-deleted prices, flagged is_deleted, so they can be seen and restored.
+async function listPrices(db, prodcode, withDeleted = false) {
   const { rows } = await db.query(
-    `SELECT ${COLS}, stamp, effdate <= (now() AT TIME ZONE 'Asia/Manila')::date AS in_effect
-     FROM pricehist_active WHERE prodcode = $1 ORDER BY effdate DESC`,
+    `SELECT ${COLS}, stamp, is_deleted, effdate <= (now() AT TIME ZONE 'Asia/Manila')::date AS in_effect
+     FROM ${withDeleted ? 'pricehist' : 'pricehist_active'} WHERE prodcode = $1 ORDER BY effdate DESC`,
     [prodcode]
   );
   return rows;
@@ -59,4 +60,13 @@ async function softDeletePrice(client, prodcode, effdate) {
   return rows[0] || null;
 }
 
-module.exports = { listPrices, findAnyPrice, insertPrice, reviveAndSetPrice, updatePrice, softDeletePrice };
+// Brings a soft-deleted price back with the amount it had.
+async function restorePrice(client, prodcode, effdate) {
+  const { rows } = await client.query(
+    `UPDATE pricehist SET is_deleted = false WHERE prodcode = $1 AND effdate = $2::date AND is_deleted RETURNING ${COLS}`,
+    [prodcode, effdate]
+  );
+  return rows[0] || null;
+}
+
+module.exports = { restorePrice, listPrices, findAnyPrice, insertPrice, reviveAndSetPrice, updatePrice, softDeletePrice };

@@ -1,6 +1,7 @@
 'use strict';
 
 const { validateCustomer, PAYTERMS } = require('../validators/customer');
+const blockers = require('./blockers');
 const { auditName } = require('./rights');
 const { isAdminRole } = require('./permissions');
 const SORT_KEYS = ['name', 'code', 'term'];
@@ -26,9 +27,9 @@ const toAdminItem = (r) => ({ ...toItem(r), deleted: Boolean(r.is_deleted), stat
 
 const NOT_FOUND = { status: 404, body: { error: 'Customer not found.' } };
 const CODE_RE = /^C\d{4}$/;
-const blockedBySales = (name, n) => ({
+const blockedBySales = (name, n, blockers = []) => ({
   status: 409,
-  body: { error: `${name} has ${n ? `${n} active sale${n === 1 ? '' : 's'}` : 'active sales'}, so it cannot be deleted.` },
+  body: { error: `${name} has ${n ? `${n} active sale${n === 1 ? '' : 's'}` : 'active sales'}, so it cannot be deleted.`, blockers },
 });
 
 function createCustomers({ db, repo, perms }) {
@@ -95,7 +96,7 @@ function createCustomers({ db, repo, perms }) {
         if (!row) return NOT_FOUND;
         // Friendly check first; the database trigger is the final guard if a sale appears in between.
         const sales = await repo.countActiveSales(client, code);
-        if (sales > 0) return blockedBySales(row.custname, sales);
+        if (sales > 0) return blockedBySales(row.custname, sales, await blockers.forCustomer(client, code, sales));
         const done = await repo.softDeleteCustomer(client, code);
         return done ? { status: 200, body: { customer: toItem(done) } } : NOT_FOUND;
       });

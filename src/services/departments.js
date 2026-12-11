@@ -1,6 +1,7 @@
 'use strict';
 
 const { validateDepartment, CODE_RE } = require('../validators/department');
+const blockers = require('./blockers');
 const { auditName } = require('./rights');
 const { isAdminRole } = require('./permissions');
 
@@ -35,9 +36,9 @@ const takenResponse = (row) => ({
     },
   },
 });
-const blockedByHistory = (name, n) => ({
+const blockedByHistory = (name, n, blockers = []) => ({
   status: 409,
-  body: { error: `${name} is used in ${n ? `${n} job history record${n === 1 ? '' : 's'}` : 'job history'}, so it cannot be deleted.` },
+  body: { error: `${name} is used in ${n ? `${n} job history record${n === 1 ? '' : 's'}` : 'job history'}, so it cannot be deleted.`, blockers },
 });
 
 function createDepartments({ db, repo, perms }) {
@@ -113,7 +114,7 @@ function createDepartments({ db, repo, perms }) {
         if (!row) return NOT_FOUND;
         // Friendly check first; the database trigger is the final guard if a record appears in between.
         const used = await repo.countActiveJobHistory(client, code);
-        if (used > 0) return blockedByHistory(toItem(row).name, used);
+        if (used > 0) return blockedByHistory(toItem(row).name, used, await blockers.forDepartment(client, code, used));
         const done = await repo.softDeleteDepartment(client, code);
         return done ? { status: 200, body: { department: toItem(done) } } : NOT_FOUND;
       });

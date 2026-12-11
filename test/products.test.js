@@ -125,7 +125,7 @@ test('validateProduct: required fields, code format, limits, unit list', () => {
 });
 
 let auditSeen;
-const fakeDb = () => ({ txAs: async (name, fn) => { auditSeen = name; return fn({}); } });
+const fakeDb = () => ({ txAs: async (name, fn) => { auditSeen = name; return fn({ query: async () => ({ rows: [] }) }); } });
 
 test('create: 201 on success and audit name is the actor; taken / deleted-code conflicts give 409', async () => {
   const db = fakeDb();
@@ -302,7 +302,7 @@ test('prices.list: marks current / scheduled / past, newest first; 404 for missi
   const svc = mkPrices({ listPrices: async () => rows });
   const r = await svc.list(user(5, 'user'), 'AD0001');
   assert.deepStrictEqual(r.body.prices.map((p) => [p.effdate, p.price, p.state]), [['2027-01-01', 15, 'scheduled'], ['2026-10-01', 12.5, 'current'], ['2026-01-01', 10, 'past']]);
-  assert.deepStrictEqual(r.body.can, { add: true, edit: true, delete: false });
+  assert.deepStrictEqual(r.body.can, { add: true, edit: true, delete: false, restore: false });
   assert.strictEqual(r.body.prices[0].stamp, undefined);                       // Stamp is for Admins only
   assert.strictEqual((await svc.list(admin(), 'AD0001')).body.prices[0].stamp, 's');
   assert.strictEqual(r.body.product.description, 'Mouse');
@@ -374,4 +374,46 @@ test('price SQL: active view only, parameterized, date as text; edits touch live
   assert.match(db.calls[3].sql, /SET is_deleted = false, unitprice = \$3/);
   assert.deepStrictEqual(db.calls[4].params, ['2026-10-01', 'AD0001', '5.00']);
   assert.ok(!db.calls.some((c) => /DELETE FROM/i.test(c.sql)));
+});
+
+// ---- Deleted prices: Admin sees them and can restore; nobody else sees them ----
+test('prices.list: an Admin also gets deleted prices (state deleted, never the current one); others do not', async () => {
+  const rows = [
+    { effdate: '2026-10-01', unitprice: '12.50', in_effect: true, stamp: 's', is_deleted: true },
+    { effdate: '2026-01-01', unitprice: '10.00', in_effect: true, stamp: 's', is_deleted: false },
+  ];
+  const asked = [];
+  const svc = mkPrices({ listPrices: async (_db, _code, withDeleted) => { asked.push(withDeleted); return withDeleted ? rows : rows.filter((r) => !r.is_deleted); } });
+  const admin = await svc.list(user(1, 'admin'), 'AD0001');
+  assert.deepStrictEqual(admin.body.prices.map((p) => [p.effdate, p.state]), [['2026-10-01', 'deleted'], ['2026-01-01', 'current']]);
+  assert.strictEqual(admin.body.can.restore, true);
+  const plain = await svc.list(user(5, 'user'), 'AD0001');
+  assert.deepStrictEqual(plain.body.prices.map((p) => p.state), ['current']);
+  assert.deepStrictEqual(asked, [true, false]);
+});
+
+test('prices.restore: brings a deleted price back; 404 when there is nothing to restore; product must be live', async () => {
+  const seen = [];
+  const svc = mkPrices({ restorePrice: async (_c, code, date) => { seen.push([code, date]); return date === '2026-10-01' ? { effdate: '2026-10-01', unitprice: '12.50' } : null; } });
+  const ok = await svc.restore(user(1, 'admin'), 'AD0001', '2026-10-01');
+  assert.deepStrictEqual([ok.status, ok.body], [200, { price: { effdate: '2026-10-01', price: 12.5 } }]);
+  assert.strictEqual((await svc.restore(user(1, 'admin'), 'AD0001', '2026-11-11')).status, 404);
+  assert.strictEqual((await svc.restore(user(1, 'admin'), 'AD0001', 'junk')).status, 404);
+  const gone = await svc.restore(user(1, 'admin'), 'ZZ9999', '2026-10-01');
+  assert.strictEqual(gone.status, 409);
+  assert.match(gone.body.error, /Restore the product first/);
+  assert.strictEqual(seen.length, 2);
+});
+
+test('prices repo: restore only touches a deleted row; list with deleted reads the table, otherwise the active view', async () => {
+  const priceRepo = require('../src/repositories/priceRepo');
+  const calls = [];
+  const db = { query: async (sql, params) => { calls.push({ sql, params }); return { rows: [] }; } };
+  await priceRepo.listPrices(db, 'AD0001', true);
+  await priceRepo.listPrices(db, 'AD0001', false);
+  await priceRepo.restorePrice(db, 'AD0001', '2026-10-01');
+  assert.match(calls[0].sql, /FROM pricehist WHERE/);
+  assert.match(calls[1].sql, /FROM pricehist_active WHERE/);
+  assert.match(calls[2].sql, /SET is_deleted = false[\s\S]*AND is_deleted RETURNING/);
+  assert.ok(!calls.some((c) => /\bDELETE\s+FROM\b/i.test(c.sql)), 'no hard delete');
 });

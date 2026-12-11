@@ -1,34 +1,20 @@
-/* Signed-in workspace (S1-UIX-03 / S1-UIX-04)
-   Header, menu tabs and page content share ONE gutter, so their left and right edges always line up.
-   The side padding is at least the normal margin; on very wide screens it grows so the whole layout stays centred. */
-:root { --page-max: 1680px; --gutter: max(clamp(1rem, 4vw, 3rem), calc((100% - var(--page-max)) / 2)); }
-.app-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 1.1rem var(--gutter) 0; }
+/* Signed-in workspace (S1-UIX-03 / S1-UIX-04) */
+.app-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 1.1rem clamp(1rem, 4vw, 3rem) 0; }
 .app-top .who { font-size: .85rem; color: var(--ink); }
 .app-top .who .dot { color: var(--muted); padding: 0 .3rem; }
 .link-btn { background: none; border: 0; padding: .5rem 0; font: 600 .85rem var(--font-body); color: var(--ink); cursor: pointer; }
 .link-btn:hover { text-decoration: underline; }
 
-.tabs { position: relative; display: flex; gap: .5rem; flex-wrap: wrap; padding: 1.25rem var(--gutter) 0; }
-.tabs a, .tabs span { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.4rem; border-radius: 4px; font-size: .88rem; text-decoration: none; color: var(--ink); background: transparent; transition: color .3s ease; }
+.tabs { display: flex; gap: .5rem; flex-wrap: wrap; padding: 1.25rem clamp(1rem, 4vw, 3rem) 0; }
+.tabs a, .tabs span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.4rem; border-radius: 4px; font-size: .88rem; text-decoration: none; color: var(--ink); background: transparent; }
 .tabs a:hover { background: var(--wash); }
 .tabs a.active { background: var(--primary); color: #fff; font-weight: 500; }
 .tabs span.soon { color: var(--muted); cursor: default; }
 
-/* Sliding highlight. shell.js adds ONE .tab-pill and moves it under the active tab; if the script does not run,
-   the plain blue background on a.active above still shows. Each tab is its own page, so the pill starts under the
-   tab you came from (remembered in sessionStorage) and slides to the new one. */
-.tabs.has-pill a.active, .tabs.has-pill a.active:hover { background: transparent; }
-.tabs.has-pill.settling a.active { color: var(--ink); }  /* until the pill arrives, the new tab still sits on white */
-.tabs.has-pill a.was-active { color: #fff; }             /* ...and the tab the pill is leaving still sits on blue */
-.tab-pill { position: absolute; top: 0; left: 0; z-index: 0; width: 0; height: 0; border-radius: 4px; background: var(--primary); pointer-events: none; opacity: 0;
-  transition: transform .38s cubic-bezier(.4, 0, .2, 1), width .38s cubic-bezier(.4, 0, .2, 1), height .38s cubic-bezier(.4, 0, .2, 1); }
-.tab-pill.ready { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .tab-pill, .tabs a, .tabs span { transition: none; } }
-
-main.page { padding: 2rem var(--gutter) 4rem; width: 100%; }
+main.page { padding: 2rem clamp(1rem, 4vw, 3rem) 4rem; max-width: 1200px; }
 /* Wide tables (Sales, Employees): use the whole window, and keep the row actions on one line. */
-main.page.wide { max-width: none; } /* same width as every other page now; kept so existing pages still work */
-.sales .actions, .employees .actions { flex-wrap: nowrap; }
+main.page.wide { max-width: none; }
+.sales .actions, .employees .actions, .history .actions, .payments .actions { flex-wrap: nowrap; }
 .sales th, .sales td, .employees th, .employees td { padding-left: .6rem; padding-right: .6rem; }
 main.page h1 { font-size: 1.2rem; letter-spacing: -.01em; }
 main.page .lead { margin: .9rem 0 1.5rem; font-size: .9rem; }
@@ -38,7 +24,7 @@ main.page .lead { margin: .9rem 0 1.5rem; font-size: .9rem; }
 .card + .card { margin-top: 1rem; }
 
 /* Dashboard */
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
 .tile { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 1.1rem 1.25rem; color: inherit; text-decoration: none; }
 a.tile:hover { border-color: var(--primary); }
 .tile .k { font-size: .8rem; color: var(--muted); }
@@ -156,7 +142,7 @@ dialog input[readonly] { background: var(--wash); color: var(--muted); }
 .payments td:nth-child(3) { white-space: normal; min-width: 12rem; }
 
 /* Reports (S4-DEV-04) */
-.report-list { list-style: none; padding: 0; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+.report-list { list-style: none; padding: 0; display: grid; gap: .75rem; max-width: 40rem; }
 .report-list li { display: flex; flex-direction: column; gap: .25rem; align-items: flex-start; }
 .report-filters { display: flex; gap: .75rem; align-items: end; margin: 1rem 0; flex-wrap: wrap; }
 .report-filters select { min-width: 16rem; }
@@ -180,7 +166,7 @@ dialog input[readonly] { background: var(--wash); color: var(--muted); }
 .report-filters input[type=number] { width: 6rem; }
 
 /* Balances (S4-DEV-06) */
-.balance-card { border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; margin-top: 1rem; }
+.balance-card { border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; max-width: 52rem; margin-top: 1rem; }
 .balance-figures { display: flex; gap: 2.5rem; flex-wrap: wrap; margin: 1rem 0; }
 .balance-figures dt { font-size: .8rem; color: var(--muted, #666); }
 .balance-figures dd { margin: 0; font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -193,3 +179,11 @@ dialog input[readonly] { background: var(--wash); color: var(--muted); }
 .audit table.changes { margin-top: .5rem; font-size: .8rem; min-width: 22rem; }
 .audit table.changes th, .audit table.changes td { padding: .3rem .6rem; }
 .audit-grid input, .audit-grid select { width: 100%; }
+
+/* Records that block a delete (found and soft deleted first) */
+.blockers:empty { display: none; }
+.blockers { margin: .25rem 0 1rem; font-size: .85rem; text-align: left; }
+.blockers-intro { margin: 0 0 .5rem; color: var(--muted); }
+.blockers-group { font-weight: 600; margin-top: .5rem; }
+.blockers-list { margin: .25rem 0 0; padding-left: 1.2rem; max-height: 10rem; overflow-y: auto; }
+.blockers-list a { color: var(--primary); text-decoration: underline; }

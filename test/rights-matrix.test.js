@@ -94,7 +94,7 @@ const MODULES = [
   {
     name: 'payments', file: '../src/routes/payments', all: ['SALE_ADD', 'SALE_EDIT', 'SALE_DELETE', 'SALEDET_VIEW'],
     // No payment right exists yet: payments follow the sales rights (see src/services/payments.js). Recording needs Edit Sale.
-    routes: [['POST', '/', 'SALE_EDIT']],
+    routes: [['POST', '/', 'SALE_EDIT'], ['DELETE', '/:orno', 'SALE_EDIT'], ['POST', '/:orno/restore', 'ADMIN']],
   },
   {
     name: 'reports', file: '../src/routes/reports', all: ['RPT_PRODUCT_MASTER', 'RPT_ACTIVE_EMPLOYEES', 'RPT_ALL_EMPLOYEES', 'RPT_EMP_JOB_HISTORY', 'RPT_TOP_CUSTOMERS', 'RPT_TOP_PRODUCTS', 'RPT_TOP_SALES'],
@@ -116,7 +116,7 @@ const MODULES = [
     name: 'products', file: '../src/routes/products', all: ['PROD_ADD', 'PROD_EDIT', 'PROD_DELETE', 'PRICE_ADD', 'PRICE_EDIT', 'PRICE_DELETE'],
     routes: [
       ['POST', '/', 'PROD_ADD'], ['PUT', '/:code', 'PROD_EDIT'], ['DELETE', '/:code', 'PROD_DELETE'], ['POST', '/:code/restore', 'ADMIN'],
-      ['POST', '/:code/prices', 'PRICE_ADD'], ['PUT', '/:code/prices/:effdate', 'PRICE_EDIT'], ['DELETE', '/:code/prices/:effdate', 'PRICE_DELETE'],
+      ['POST', '/:code/prices', 'PRICE_ADD'], ['PUT', '/:code/prices/:effdate', 'PRICE_EDIT'], ['DELETE', '/:code/prices/:effdate', 'PRICE_DELETE'], ['POST', '/:code/prices/:effdate/restore', 'ADMIN'],
     ],
   },
 ];

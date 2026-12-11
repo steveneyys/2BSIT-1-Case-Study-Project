@@ -10,13 +10,14 @@ const sizeEl = document.getElementById('pageSize');
 const prevEl = document.getElementById('prev');
 const nextEl = document.getElementById('next');
 const state = { page: 1, sort: 'orno', dir: 'desc', status: 'active' };
-let can = { record: false, seeDeleted: false };
+let can = { record: false, delete: false, restore: false, seeDeleted: false };
 let timer = null;
 let findTimer = null;
 let requestId = 0;
 let optionsId = 0;
 let balances = new Map();
 let opener = null;
+{ const q = new URLSearchParams(window.location.search).get('search'); if (q) searchEl.value = q.slice(0, 100); }
 
 const PESO = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 const FIELDS = ['orno', 'paydate', 'transno', 'amount'];
@@ -25,7 +26,8 @@ const form = document.getElementById('payment-form');
 
 function flash(kind, text) { msgEl.className = kind; msgEl.textContent = text; }
 function clearMsg() { msgEl.className = ''; msgEl.textContent = ''; }
-function cols() { return 4 + (can.seeDeleted ? 2 : 0); }
+function showActions() { return can.delete || can.restore; }
+function cols() { return 4 + (can.seeDeleted ? 2 : 0) + (showActions() ? 1 : 0); }
 function filtered() { return Boolean(searchEl.value.trim()); }
 
 function emptyRow(text) {
@@ -46,12 +48,41 @@ function cell(text, cls) {
   return td;
 }
 
+function actionBtn(text, label, onClick, danger) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = danger ? 'btn danger' : 'btn';
+  b.textContent = text;
+  b.setAttribute('aria-label', label);
+  b.addEventListener('click', () => onClick(b));
+  return b;
+}
+
+// Delete is a soft delete (the payment stays, marked Inactive). An Admin can restore it.
+async function changePayment(p, action, button) {
+  if (action === 'delete' && !window.confirm(`Delete payment ${p.orno}? It will be marked Inactive and no longer counts toward the sale's balance. An Admin can restore it.`)) return;
+  clearMsg();
+  button.disabled = true;
+  try {
+    const res = await fetch(`/api/payments/${encodeURIComponent(p.orno)}${action === 'restore' ? '/restore' : ''}`, { method: action === 'restore' ? 'POST' : 'DELETE' });
+    if (res.status === 401) { window.location.href = '/login.html'; return; }
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) { flash('bad', json.error || `Could not ${action} this payment.`); button.disabled = false; return; }
+    flash('ok', action === 'restore' ? `Payment ${p.orno} restored.` : `Payment ${p.orno} deleted (marked Inactive).`);
+    load();
+  } catch {
+    flash('bad', 'Could not reach the server. Please try again.');
+    button.disabled = false;
+  }
+}
+
 function render(data) {
   can = data.can || can;
   document.getElementById('add-btn').hidden = !can.record;
   document.getElementById('no-record').hidden = can.record;
   document.getElementById('status-th').hidden = !can.seeDeleted;
   document.getElementById('stamp-th').hidden = !can.seeDeleted;
+  document.getElementById('actions-th').hidden = !showActions();
   renderTabs(data.counts);
   document.getElementById('clear').hidden = !filtered();
   if (!data.payments.length) {
@@ -75,6 +106,16 @@ function render(data) {
         sb.textContent = p.status;
         statusTd.append(sb);
         tr.append(statusTd, cell(p.stamp || '—'));
+      }
+      if (showActions()) {
+        const td = document.createElement('td');
+        const box = document.createElement('div');
+        box.className = 'actions';
+        const label = `payment ${p.orno}`;
+        if (p.deleted && can.restore) box.append(actionBtn('Restore', `Restore ${label}`, (b) => changePayment(p, 'restore', b)));
+        if (!p.deleted && can.delete) box.append(actionBtn('Delete', `Delete ${label}`, (b) => changePayment(p, 'delete', b), true));
+        td.append(box);
+        tr.append(td);
       }
       if (p.deleted) tr.className = 'row-deleted';
       rowsEl.append(tr);

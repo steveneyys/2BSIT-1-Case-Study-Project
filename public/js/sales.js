@@ -8,6 +8,7 @@ const searchEl = document.getElementById('search');
 const sizeEl = document.getElementById('pageSize');
 const prevEl = document.getElementById('prev');
 const nextEl = document.getElementById('next');
+{ const q = new URLSearchParams(window.location.search).get('search'); if (q) searchEl.value = q.slice(0, 100); }
 const state = { page: 1, sort: 'transno', dir: 'desc', status: 'active' };
 let can = { add: false, edit: false, delete: false, details: false, restore: false, seeDeleted: false };
 let opener = null;
@@ -334,6 +335,7 @@ function askDelete(sale, trigger) {
   document.getElementById('delete-title').textContent = `Delete ${sale.transno}?`;
   document.getElementById('delete-text').textContent = 'The sale becomes inactive. Existing relationships are retained. An Admin can restore it later.';
   deleteError.textContent = '';
+  renderBlockers(document.getElementById('delete-blockers'), null);
   document.getElementById('delete-ok').disabled = false;
   deleteDialog.showModal();
   document.getElementById('delete-cancel').focus(); // the safe choice has the focus
@@ -354,6 +356,7 @@ document.getElementById('delete-form').addEventListener('submit', async (ev) => 
     const json = await res.json().catch(() => ({}));
     if (res.ok) { deleteDialog.close(); flash('ok', `${pending.transno} was deleted. It is now inactive.`); load(); return; }
     deleteError.textContent = json.error || 'Could not delete this sale.';
+    renderBlockers(document.getElementById('delete-blockers'), json.blockers);
     okBtn.disabled = Boolean(json.blocked); // a blocked delete cannot be retried until the linked records are resolved
   } catch {
     deleteError.textContent = 'Could not reach the server. Please try again.';

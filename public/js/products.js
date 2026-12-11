@@ -197,6 +197,7 @@ function askConfirm(spec, trigger) {
   document.getElementById('confirm-ok').textContent = spec.okLabel;
   document.getElementById('confirm-text').textContent = spec.text;
   document.getElementById('confirm-error').textContent = '';
+  renderBlockers(document.getElementById('confirm-blockers'), null);
   confirmDialog.showModal();
   document.getElementById('confirm-cancel').focus(); // the safe choice has the focus
 }
@@ -230,6 +231,7 @@ document.getElementById('confirm-form').addEventListener('submit', async (e) => 
       pendingConfirm.done(json);
     } else {
       document.getElementById('confirm-error').textContent = json.error || pendingConfirm.failText;
+      renderBlockers(document.getElementById('confirm-blockers'), json.blockers);
     }
   } catch {
     document.getElementById('confirm-error').textContent = 'Could not reach the server. Please try again.';
@@ -333,9 +335,9 @@ const priceForm = document.getElementById('price-form');
 const priceRows = document.getElementById('price-rows');
 const priceMsg = document.getElementById('price-msg');
 const PRICE_FIELDS = ['effdate', 'price'];
-const STATE_LABEL = { current: 'Current', scheduled: 'Scheduled', past: 'Past' };
+const STATE_LABEL = { current: 'Current', scheduled: 'Scheduled', past: 'Past', deleted: 'Inactive' };
 let priceProduct = null;   // { code, description }
-let priceCan = { add: false, edit: false, delete: false };
+let priceCan = { add: false, edit: false, delete: false, restore: false };
 let editingDate = null;    // set while a price is being edited
 let priceOpener = null;
 let priceRequest = 0;
@@ -385,13 +387,14 @@ function renderPrices(data) {
   const next = data.prices.filter((r) => r.state === 'scheduled').pop(); // list is newest first, so the last scheduled one starts soonest
   document.getElementById('price-current').textContent = cur ? currentPriceText(cur.price, cur.effdate) : 'No price in effect yet.';
   if (next) document.getElementById('price-current').textContent += ` Next: ${money.format(next.price)} from ${dateFmt.format(new Date(`${next.effdate}T00:00:00Z`))}.`;
-  document.getElementById('price-actions-th').hidden = !(priceCan.edit || priceCan.delete);
+  const anyPriceAction = priceCan.edit || priceCan.delete || priceCan.restore;
+  document.getElementById('price-actions-th').hidden = !anyPriceAction;
   priceForm.hidden = !(priceCan.add || editingDate);
   priceRows.replaceChildren();
   if (!data.prices.length) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 3 + (priceCan.edit || priceCan.delete ? 1 : 0);
+    td.colSpan = 3 + (anyPriceAction ? 1 : 0);
     td.className = 'muted';
     td.textContent = 'No prices yet.';
     tr.append(td);
@@ -408,10 +411,11 @@ function renderPrices(data) {
     const stateTd = document.createElement('td');
     const badge = document.createElement('span');
     badge.className = `badge${r.state === 'current' ? '' : ' blocked'}`;
+    if (r.state === 'deleted') tr.className = 'row-deleted';
     badge.textContent = STATE_LABEL[r.state];
     stateTd.append(badge);
     tr.append(dateTd, priceTd, stateTd);
-    if (priceCan.edit || priceCan.delete) {
+    if (anyPriceAction) {
       const td = document.createElement('td');
       const box = document.createElement('div');
       box.className = 'actions';
@@ -425,8 +429,12 @@ function renderPrices(data) {
         b.addEventListener('click', () => fn(b));
         box.append(b);
       };
-      if (priceCan.edit) act('Edit', '', (b) => startEditPrice(r, b));
-      if (priceCan.delete) act('Delete', 'danger', (b) => askDeletePrice(r, label, b));
+      if (r.state === 'deleted') {
+        if (priceCan.restore) act('Restore', '', (b) => restorePrice(r, label, b));
+      } else {
+        if (priceCan.edit) act('Edit', '', (b) => startEditPrice(r, b));
+        if (priceCan.delete) act('Delete', 'danger', (b) => askDeletePrice(r, label, b));
+      }
       td.append(box);
       tr.append(td);
     }
@@ -464,13 +472,26 @@ function openPrices(product, trigger) {
   loadPrices();
 }
 
+async function restorePrice(row, label, button) {
+  button.disabled = true;
+  try {
+    const res = await fetch(`/api/products/${encodeURIComponent(priceProduct.code)}/prices/${row.effdate}/restore`, { method: 'POST' });
+    if (res.status === 401) { window.location.href = '/login.html'; return; }
+    const json = await res.json().catch(() => ({}));
+    if (res.ok) { priceFlash('ok', `The price effective ${label} was restored.`); loadPrices(); load(); } else { priceFlash('bad', json.error || 'Could not restore this price.'); button.disabled = false; }
+  } catch {
+    priceFlash('bad', 'Could not reach the server. Please try again.');
+    button.disabled = false;
+  }
+}
+
 function askDeletePrice(row, label, trigger) {
   askConfirm({
     title: 'Delete price?',
     okLabel: 'Delete',
-    text: `The ${money.format(row.price)} price effective ${label} will be removed from ${priceProduct.description}'s history.`,
+    text: `The ${money.format(row.price)} price effective ${label} will be marked Inactive in ${priceProduct.description}'s history. An Admin can restore it later.`,
     run: () => fetch(`/api/products/${encodeURIComponent(priceProduct.code)}/prices/${row.effdate}`, { method: 'DELETE' }),
-    done: () => { priceFlash('ok', `The price effective ${label} was deleted.`); if (editingDate === row.effdate) resetPriceForm(); loadPrices(); load(); },
+    done: () => { priceFlash('ok', `The price effective ${label} was deleted (marked Inactive).`); if (editingDate === row.effdate) resetPriceForm(); loadPrices(); load(); },
     failText: 'Could not delete this price.',
   }, trigger);
 }
@@ -519,4 +540,9 @@ priceDialog.addEventListener('close', () => {
   target.focus();
 });
 
-load();
+// Arrived from a blocked delete ("1 price"): find that product and open its price history, where the price can be deleted.
+const wantPrices = (new URLSearchParams(window.location.search).get('prices') || '').slice(0, 20);
+if (wantPrices) {
+  searchEl.value = wantPrices;
+  load().then(() => rowsEl.querySelector(`button[data-act="prices"][data-code="${CSS.escape(wantPrices)}"]`)?.click());
+} else load();

@@ -113,11 +113,11 @@ test('list: users get live payments with no Status or Stamp; Admins get both and
   const u = (await listSvc(['SALEDET_VIEW']).list(user(5, 'user'), {})).body;
   assert.deepStrictEqual(u.payments[0], { orno: 'OR000001', paydate: '2026-10-01', amount: 3284.7, transno: 'TR000001', custno: 'C0001', customer: 'Globus' });
   assert.strictEqual(u.counts, undefined);
-  assert.deepStrictEqual(u.can, { record: false, seeDeleted: false });
+  assert.deepStrictEqual(u.can, { record: false, delete: false, restore: false, seeDeleted: false });
   const a = (await listSvc([]).list(admin(), { status: 'all' })).body;
   assert.strictEqual(a.payments[0].status, 'Active');
   assert.deepStrictEqual(a.counts, { active: 1, deleted: 0, all: 1 });
-  assert.deepStrictEqual(a.can, { record: true, seeDeleted: true });
+  assert.deepStrictEqual(a.can, { record: true, delete: true, restore: true, seeDeleted: true });
 });
 
 test('list: a user cannot ask for inactive payments; only Edit Sale can record', async () => {
@@ -257,4 +257,37 @@ test('menu: Sales has two screens; the tile opens the first one the person may u
   assert.strictEqual(buildMenu(user(5, 'user'), mods, ['SALES'], codes('SALEDET_VIEW')).modules[0].href, '/sales.html');
   const m = buildMenu(user(5, 'user'), mods, ['SALES'], codes('SALE_EDIT')).modules[0];
   assert.deepStrictEqual(m.pages, ['/sales.html', '/payments.html', '/sale.html', '/balance.html', '/customer-balance.html']);
+});
+
+// ---- soft delete and restore of a payment ----
+test('payment remove: soft delete only, 404 for bad, missing or already deleted', async () => {
+  const st = { soft: [] };
+  const mk = (found) => createPayments({
+    db: fakeDb(), perms: perms([]), today: () => TODAY,
+    repo: { findPayment: async () => found, softDeletePayment: async (_c, o) => { st.soft.push(o); return true; } },
+  });
+  assert.strictEqual((await mk(null).remove(user(5, 'user'), 'nope')).status, 404);
+  assert.strictEqual((await mk(null).remove(user(5, 'user'), 'OR000001')).status, 404);
+  assert.strictEqual((await mk({ orno: 'OR000001', is_deleted: true }).remove(user(5, 'user'), 'OR000001')).status, 404);
+  const ok = await mk({ orno: 'OR000001', is_deleted: false }).remove(user(5, 'user'), 'OR000001');
+  assert.deepStrictEqual([ok.status, ok.body, st.soft], [200, { payment: { orno: 'OR000001' } }, ['OR000001']]);
+});
+
+test('payment restore: Admin only; a deleted sale gives a clear 409', async () => {
+  const mk = (restorePayment) => createPayments({
+    db: fakeDb(), perms: perms([]), today: () => TODAY,
+    repo: { findPayment: async () => ({ orno: 'OR000001', is_deleted: true }), restorePayment },
+  });
+  assert.strictEqual((await mk(async () => true).restore(user(5, 'user'), 'OR000001')).status, 403);
+  assert.strictEqual((await mk(async () => true).restore(admin(), 'OR000001')).status, 200);
+  const r = await mk(async () => { throw new Error('Cannot add or restore payment OR000001: sale TR000001 is deleted.'); }).restore(admin(), 'OR000001');
+  assert.strictEqual(r.status, 409);
+  assert.match(r.body.error, /Restore the sale first/);
+});
+
+test('payment repo: delete is an UPDATE of is_deleted, never DELETE FROM', async () => {
+  const db = recorder([]);
+  await repo.softDeletePayment(db, 'OR000001');
+  await repo.restorePayment(db, 'OR000001');
+  for (const c of db.calls) { assert.match(c.sql, /^UPDATE payment SET is_deleted/); assert.ok(!/DELETE FROM/i.test(c.sql)); }
 });

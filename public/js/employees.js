@@ -206,6 +206,7 @@ function askDelete(emp, trigger) {
   document.getElementById('confirm-text').textContent =
     `${nameOf(emp)} (${emp.empno}) will be marked Inactive. Their separation date is not changed. An Admin can restore the record later.`;
   document.getElementById('confirm-error').textContent = '';
+  renderBlockers(document.getElementById('confirm-blockers'), null);
   confirmDialog.showModal();
   document.getElementById('confirm-cancel').focus(); // the safe choice has the focus
 }
@@ -230,6 +231,7 @@ document.getElementById('confirm-form').addEventListener('submit', async (ev) =>
       load();
     } else {
       document.getElementById('confirm-error').textContent = json.error || 'Could not delete this employee.';
+      renderBlockers(document.getElementById('confirm-blockers'), json.blockers);
     }
   } catch {
     document.getElementById('confirm-error').textContent = 'Could not reach the server. Please try again.';
